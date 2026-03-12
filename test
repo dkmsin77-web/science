@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>과학 탐구 — 물화생지</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700;900&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --phy: #4fc3f7;
+    --chem: #ff7043;
+    --bio: #66bb6a;
+    --earth: #ffa726;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --accent: #7c6af7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Serif KR', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background grid */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(124,106,247,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(124,106,247,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+    animation: fadeDown 0.6s ease;
+  }
+
+  header .label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 4px;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  header h1 {
+    font-size: clamp(2rem, 6vw, 3.5rem);
+    font-weight: 900;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 30%, var(--accent));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  header p {
+    color: var(--muted);
+    margin-top: 12px;
+    font-size: 0.95rem;
+  }
+
+  /* Subject tabs */
+  .tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 32px;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: fadeUp 0.6s 0.1s both;
+  }
+
+  .tab {
+    padding: 8px 20px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Noto Serif KR', serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--text); border-color: #333; }
+  .tab.active[data-subject="물리"] { background: rgba(79,195,247,0.15); border-color: var(--phy); color: var(--phy); }
+  .tab.active[data-subject="화학"] { background: rgba(255,112,67,0.15); border-color: var(--chem); color: var(--chem); }
+  .tab.active[data-subject="생물"] { background: rgba(102,187,106,0.15); border-color: var(--bio); color: var(--bio); }
+  .tab.active[data-subject="지구과학"] { background: rgba(255,167,38,0.15); border-color: var(--earth); color: var(--earth); }
+  .tab.active[data-subject="전체"] { background: rgba(124,106,247,0.15); border-color: var(--accent); color: var(--accent); }
+
+  /* Topic display */
+  .topic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.2s both;
+  }
+
+  .topic-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--subject-color, var(--accent));
+    opacity: 0.8;
+  }
+
+  .topic-meta {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .subject-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 2px;
+    background: rgba(255,255,255,0.05);
+    color: var(--subject-color, var(--accent));
+    border: 1px solid var(--subject-color, var(--accent));
+    opacity: 0.8;
+  }
+
+  .topic-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .topic-title {
+    font-size: clamp(1.4rem, 4vw, 2rem);
+    font-weight: 700;
+    line-height: 1.3;
+    margin-bottom: 8px;
+  }
+
+  .topic-desc {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  /* AI Response area */
+  .ai-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.3s both;
+  }
+
+  .ai-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 20px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(124,106,247,0.05);
+  }
+
+  .ai-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  .ai-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+
+  .ai-body {
+    padding: 28px;
+    min-height: 200px;
+    line-height: 1.9;
+    font-size: 0.95rem;
+  }
+
+  .ai-body.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.85rem;
+  }
+
+  .loading-dots::after {
+    content: '...';
+    animation: dots 1.2s steps(4) infinite;
+  }
+
+  .ai-body p { margin-bottom: 14px; }
+  .ai-body strong { color: #fff; }
+
+  /* Controls */
+  .controls {
+    display: flex;
+    gap: 12px;
+    margin-top: 24px;
+    flex-wrap: wrap;
+    animation: fadeUp 0.6s 0.4s both;
+  }
+
+  .btn {
+    padding: 14px 28px;
+    border-radius: 12px;
+    border: none;
+    font-family: 'Noto Serif KR', serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+  }
+  .btn-primary:hover { background: #9b8dfb; transform: translateY(-1px); box-shadow: 0 8px 24px rgba(124,106,247,0.3); }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary:hover { color: var(--text); border-color: #333; }
+
+  /* Progress bar */
+  .progress-bar {
+    width: 100%;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-bottom: 32px;
+    overflow: hidden;
+    animation: fadeUp 0.6s 0.15s both;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--phy));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  .progress-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  /* API Key input */
+  .api-setup {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    text-align: center;
+    animation: fadeUp 0.6s ease;
+  }
+
+  .api-setup h2 { margin-bottom: 12px; font-size: 1.3rem; }
+  .api-setup p { color: var(--muted); font-size: 0.9rem; margin-bottom: 28px; line-height: 1.6; }
+
+  .input-group {
+    display: flex;
+    gap: 10px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  .api-input {
+    flex: 1;
+    padding: 12px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .api-input:focus { border-color: var(--accent); }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+  @keyframes dots {
+    0% { content: ''; }
+    25% { content: '.'; }
+    50% { content: '..'; }
+    75% { content: '...'; }
+  }
+
+  .topic-card[data-subject="물리"] { --subject-color: var(--phy); }
+  .topic-card[data-subject="화학"] { --subject-color: var(--chem); }
+  .topic-card[data-subject="생물"] { --subject-color: var(--bio); }
+  .topic-card[data-subject="지구과학"] { --subject-color: var(--earth); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="label">AI 과학 탐구 시스템</div>
+    <h1>물·화·생·지<br>핵심 주제 탐구</h1>
+    <p>물리 · 화학 · 생물 · 지구과학 각 20개, 총 80개 주제</p>
+  </header>
+
+  <!-- API Key Setup -->
+  <div class="api-setup" id="apiSetup">
+    <h2>🔑 Gemini API 키 입력</h2>
+    <p>Gemini가 각 주제를 설명해드립니다.<br>
+    키는 <strong>aistudio.google.com</strong> → Get API Key에서 무료로 발급받을 수 있어요.<br>
+    API 키는 브라우저에만 저장되며 외부로 전송되지 않습니다.</p>
+    <div class="input-group">
+      <input type="password" class="api-input" id="apiKeyInput" placeholder="AIza...">
+      <button class="btn btn-primary" onclick="saveApiKey()">시작하기</button>
+    </div>
+  </div>
+
+  <!-- Main App (hidden until API key entered) -->
+  <div id="mainApp" style="display:none">
+    <!-- Subject Filter -->
+    <div class="tabs">
+      <button class="tab active" data-subject="전체" onclick="filterSubject('전체', this)">전체</button>
+      <button class="tab" data-subject="물리" onclick="filterSubject('물리', this)">⚡ 물리</button>
+      <button class="tab" data-subject="화학" onclick="filterSubject('화학', this)">🔬 화학</button>
+      <button class="tab" data-subject="생물" onclick="filterSubject('생물', this)">🌿 생물</button>
+      <button class="tab" data-subject="지구과학" onclick="filterSubject('지구과학', this)">🌍 지구과학</button>
+    </div>
+
+    <!-- Progress -->
+    <div class="progress-bar">
+      <div class="progress-fill" id="progressFill" style="width:0%"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0 / 80 완료</div>
+
+    <!-- Topic Card -->
+    <div class="topic-card" id="topicCard" data-subject="물리">
+      <div class="topic-meta">
+        <span class="subject-badge" id="subjectBadge">물리</span>
+        <span class="topic-number" id="topicNumber">#01</span>
+      </div>
+      <div class="topic-title" id="topicTitle">주제를 불러오는 중...</div>
+      <div class="topic-desc" id="topicDesc"></div>
+    </div>
+
+    <!-- AI Response -->
+    <div class="ai-section">
+      <div class="ai-header">
+        <div class="ai-dot"></div>
+        <span class="ai-label">GEMINI · 설명</span>
+      </div>
+      <div class="ai-body loading" id="aiBody">
+        <span>주제를 선택하면 Claude가 설명을 시작합니다</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="controls">
+      <button class="btn btn-primary" onclick="nextTopic()">🎲 랜덤 다음 주제</button>
+      <button class="btn btn-secondary" onclick="explainCurrent()">💡 다시 설명하기</button>
+      <button class="btn btn-secondary" onclick="resetProgress()">↺ 처음부터</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const TOPICS = {
+  물리: [
+    { title: "뉴턴의 운동 법칙", desc: "관성·가속도·작용반작용의 3가지 법칙" },
+    { title: "에너지 보존 법칙", desc: "역학적 에너지의 전환과 보존" },
+    { title: "파동과 소리", desc: "횡파·종파, 음파의 전달 원리" },
+    { title: "전자기 유도", desc: "패러데이 법칙과 발전기의 원리" },
+    { title: "광학 — 빛의 반사와 굴절", desc: "스넬의 법칙, 전반사" },
+    { title: "열역학 법칙", desc: "엔트로피와 열의 이동 방향" },
+    { title: "만유인력", desc: "뉴턴의 중력 법칙과 궤도 운동" },
+    { title: "상대성 이론", desc: "특수·일반 상대성 이론의 핵심" },
+    { title: "양자역학 기초", desc: "이중 슬릿 실험, 불확정성 원리" },
+    { title: "전기장과 자기장", desc: "쿨롱 법칙과 로런츠 힘" },
+    { title: "원형 운동과 구심력", desc: "등속 원운동의 역학적 분석" },
+    { title: "핵분열과 핵융합", desc: "E=mc², 원자력 에너지의 원리" },
+    { title: "도플러 효과", desc: "파원의 이동에 따른 진동수 변화" },
+    { title: "단진동과 진자", desc: "탄성력과 복원력, 주기 공식" },
+    { title: "마찰력과 유체 저항", desc: "정지·운동 마찰력, 공기 저항" },
+    { title: "포물선 운동", desc: "수평·수직 방향의 독립적 운동" },
+    { title: "빛의 이중성", desc: "광자, 광전 효과, 드브로이 파장" },
+    { title: "전기 회로", desc: "직렬·병렬 연결, 옴의 법칙" },
+    { title: "압력과 부력", desc: "파스칼의 원리, 아르키메데스 원리" },
+    { title: "각운동량 보존", desc: "회전 운동의 보존 법칙과 응용" }
+  ],
+  화학: [
+    { title: "원자 모형의 발전", desc: "돌턴→보어→현대 전자구름 모형" },
+    { title: "화학 결합", desc: "이온·공유·금속 결합의 비교" },
+    { title: "산화·환원 반응", desc: "산화수 변화와 전자 이동" },
+    { title: "산과 염기", desc: "브뢴스테드-로리 이론, pH 척도" },
+    { title: "화학 평형", desc: "르 샤틀리에 원리와 평형 이동" },
+    { title: "주기율표와 원소 주기성", desc: "원자 반지름·전기음성도 경향" },
+    { title: "화학 반응 속도", desc: "활성화 에너지와 촉매의 역할" },
+    { title: "탄소 화합물과 유기화학", desc: "탄화수소 분류, 작용기" },
+    { title: "전기화학", desc: "전지와 전기분해, 표준 환원 전위" },
+    { title: "이상 기체 법칙", desc: "보일·샤를·아보가드로 법칙 통합" },
+    { title: "열화학 반응", desc: "헤스의 법칙, 반응 엔탈피" },
+    { title: "분자 극성과 분자 간 힘", desc: "쌍극자 모멘트, 수소 결합, 반데르발스" },
+    { title: "용액의 총괄성", desc: "끓는점 오름, 어는점 내림, 삼투압" },
+    { title: "핵화학과 방사성 동위원소", desc: "반감기와 방사성 붕괴 유형" },
+    { title: "고분자 화학", desc: "중합 반응, 플라스틱과 생체 고분자" },
+    { title: "결정 구조와 고체 화학", desc: "금속·이온·공유 결정의 구조" },
+    { title: "콜로이드와 분산계", desc: "틴들 효과, 브라운 운동" },
+    { title: "전이 금속과 배위 화합물", desc: "착이온, 색상의 원리" },
+    { title: "효소와 촉매", desc: "생체 촉매의 특성과 반응 메커니즘" },
+    { title: "환경 화학", desc: "오존층, 온실가스, 산성비" }
+  ],
+  생물: [
+    { title: "세포 구조와 기능", desc: "원핵세포·진핵세포, 세포 소기관" },
+    { title: "DNA와 유전정보", desc: "이중나선 구조, 복제·전사·번역" },
+    { title: "세포 분열 — 유사분열과 감수분열", desc: "염색체 움직임과 세포 증식" },
+    { title: "멘델 유전법칙", desc: "분리·독립의 법칙과 유전 비율" },
+    { title: "자연 선택과 진화", desc: "다윈의 이론과 현대 진화론" },
+    { title: "광합성", desc: "명반응·암반응, 엽록체 구조" },
+    { title: "세포 호흡", desc: "해당 과정·TCA 회로·산화적 인산화" },
+    { title: "호르몬과 내분비계", desc: "피드백 조절, 주요 호르몬 작용" },
+    { title: "신경계와 신경 신호", desc: "활동 전위, 시냅스 전달" },
+    { title: "면역 시스템", desc: "선천·후천 면역, 항원-항체 반응" },
+    { title: "생태계와 물질 순환", desc: "탄소·질소 순환, 에너지 흐름" },
+    { title: "생물 다양성과 분류학", desc: "생물 6계 분류, 종의 개념" },
+    { title: "단백질 구조와 기능", desc: "1~4차 구조, 효소 활성" },
+    { title: "생명의 기원", desc: "화학 진화, 원시 세포 형성" },
+    { title: "유전자 발현 조절", desc: "오페론 모델, 전사 인자" },
+    { title: "식물의 생장과 반응", desc: "식물 호르몬, 굴광성·굴중성" },
+    { title: "순환계와 혈액", desc: "심장 구조, 혈액의 구성과 기능" },
+    { title: "소화계와 영양소 흡수", desc: "소화 효소, 영양소 대사" },
+    { title: "생식과 발생", desc: "수정란에서 개체 발생 과정" },
+    { title: "생물 정보학과 유전체학", desc: "게놈 프로젝트, CRISPR 편집" }
+  ],
+  지구과학: [
+    { title: "판구조론", desc: "판의 이동, 해저 확장설, 증거들" },
+    { title: "지진과 지진파", desc: "P파·S파, 진앙과 규모 측정" },
+    { title: "화산 활동", desc: "마그마 분류, 화산 지형 형성" },
+    { title: "지층과 지질 시대", desc: "상대 연령, 표준 화석, 지질 연대표" },
+    { title: "대기 순환과 기후대", desc: "해들리 세포, 무역풍, 편서풍" },
+    { title: "날씨와 기압 시스템", desc: "고기압·저기압, 전선과 날씨 변화" },
+    { title: "해양 순환", desc: "심층 순환, 표층 해류, 엘니뇨" },
+    { title: "태양계와 행성 운동", desc: "케플러 법칙, 행성 분류" },
+    { title: "별의 일생", desc: "H-R도, 주계열성→적색거성→초신성" },
+    { title: "우주의 탄생 — 빅뱅 이론", desc: "우주 팽창, 우주 배경 복사" },
+    { title: "지구 내부 구조", desc: "지각·맨틀·외핵·내핵의 특성" },
+    { title: "암석의 순환", desc: "화성·퇴적·변성암의 형성과 변환" },
+    { title: "기후 변화와 지구 온난화", desc: "온실 효과, 기후 피드백 메커니즘" },
+    { title: "태양 에너지와 복사 균형", desc: "태양상수, 알베도, 에너지 균형" },
+    { title: "대기권 구조", desc: "대류권·성층권·중간권·열권의 특성" },
+    { title: "수문 순환", desc: "증발·강수·유출입의 지구 물 순환" },
+    { title: "달의 운동과 조석", desc: "달의 위상 변화, 조석력 원리" },
+    { title: "광물과 암석 형성", desc: "조암 광물, 결정 구조, 광물 감정" },
+    { title: "빙하와 빙하 시대", desc: "빙하 운동, 빙하기 원인과 증거" },
+    { title: "외계 행성과 생명체 탐색", desc: "생명가능지대, 외계 행성 발견 방법" }
+  ]
+};
+
+let apiKey = '';
+let currentFilter = '전체';
+let usedTopics = new Set();
+let currentTopic = null;
+let totalDone = 0;
+
+function saveApiKey() {
+  const input = document.getElementById('apiKeyInput').value.trim();
+  if (!input) {
+    alert('API 키를 입력해주세요.');
+    return;
+  }
+  apiKey = input;
+  document.getElementById('apiSetup').style.display = 'none';
+  document.getElementById('mainApp').style.display = 'block';
+  nextTopic();
+}
+
+function filterSubject(subject, btn) {
+  currentFilter = subject;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function getAvailableTopics() {
+  let pool = [];
+  const subjects = currentFilter === '전체' ? ['물리','화학','생물','지구과학'] : [currentFilter];
+  subjects.forEach(subj => {
+    TOPICS[subj].forEach((t, i) => {
+      const key = `${subj}-${i}`;
+      if (!usedTopics.has(key)) pool.push({ ...t, subject: subj, key });
+    });
+  });
+  return pool;
+}
+
+function nextTopic() {
+  const available = getAvailableTopics();
+  if (available.length === 0) {
+    alert('선택한 과목의 모든 주제를 완료했어요! 🎉');
+    return;
+  }
+  const picked = available[Math.floor(Math.random() * available.length)];
+  usedTopics.add(picked.key);
+  currentTopic = picked;
+  totalDone++;
+  displayTopic(picked);
+  explainCurrent();
+  updateProgress();
+}
+
+function displayTopic(topic) {
+  const colors = { 물리:'var(--phy)', 화학:'var(--chem)', 생물:'var(--bio)', 지구과학:'var(--earth)' };
+  const card = document.getElementById('topicCard');
+  card.dataset.subject = topic.subject;
+  card.style.setProperty('--subject-color', colors[topic.subject]);
+
+  document.getElementById('subjectBadge').textContent = topic.subject;
+  document.getElementById('subjectBadge').style.color = colors[topic.subject];
+  document.getElementById('subjectBadge').style.borderColor = colors[topic.subject];
+
+  const allKeys = [...usedTopics];
+  const num = String(totalDone).padStart(2, '0');
+  document.getElementById('topicNumber').textContent = `#${num}`;
+  document.getElementById('topicTitle').textContent = topic.title;
+  document.getElementById('topicDesc').textContent = topic.desc;
+
+  // Reset AI body
+  const aiBody = document.getElementById('aiBody');
+  aiBody.className = 'ai-body loading';
+  aiBody.innerHTML = '<span class="loading-dots">Claude가 설명을 준비 중</span>';
+}
+
+function updateProgress() {
+  const total = 80;
+  const pct = (usedTopics.size / total) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${usedTopics.size} / ${total} 완료`;
+}
+
+async function explainCurrent() {
+  if (!currentTopic) return;
+
+  const aiBody = document.getElementById('aiBody');
+  aiBody.className = 'ai-body loading';
+  aiBody.innerHTML = '<span class="loading-dots">Claude가 설명 중</span>';
+
+  const prompt = `고등학교 과학 "${currentTopic.subject}" 과목의 핵심 주제인 **"${currentTopic.title}"**에 대해 설명해주세요.
+
+다음 형식으로 답해주세요 (마크다운 없이 일반 텍스트로):
+
+🔑 핵심 개념 (2~3줄로 핵심 원리 설명)
+📐 핵심 공식 또는 반응식 (있는 경우)
+💡 실생활 예시 (1~2개)
+⚡ 시험 포인트 (자주 나오는 중요 포인트 2~3가지)
+
+간결하고 명확하게, 고등학생이 이해할 수 있는 수준으로 설명해주세요.`;
+
+  try {
+    const response = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        mode: 'cors',
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 1000 }
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (data.error) {
+      aiBody.className = 'ai-body';
+      aiBody.innerHTML = `<p style="color:#ff6b6b">오류: ${data.error.message}</p>`;
+      return;
+    }
+
+    const text = data.candidates[0].content.parts[0].text;
+    aiBody.className = 'ai-body';
+    aiBody.innerHTML = formatResponse(text);
+
+  } catch (err) {
+    aiBody.className = 'ai-body';
+    aiBody.innerHTML = `<p style="color:#ff6b6b">오류: ${err.message}</p><p style="color:var(--muted);font-size:0.8rem">콘솔(F12)에서 자세한 오류를 확인하세요.</p>`;
+    console.error('Gemini API error:', err);
+  }
+}
+
+function formatResponse(text) {
+  return text
+    .split('\n')
+    .filter(l => l.trim())
+    .map(line => {
+      // Emoji sections as styled paragraphs
+      if (/^[🔑📐💡⚡🌟✅❗]/.test(line)) {
+        return `<p><strong>${line}</strong></p>`;
+      }
+      return `<p>${line}</p>`;
+    })
+    .join('');
+}
+
+function resetProgress() {
+  if (!confirm('진행 상황을 초기화할까요?')) return;
+  usedTopics.clear();
+  totalDone = 0;
+  updateProgress();
+  currentTopic = null;
+  document.getElementById('topicTitle').textContent = '주제를 선택하세요';
+  document.getElementById('topicDesc').textContent = '';
+  const aiBody = document.getElementById('aiBody');
+  aiBody.className = 'ai-body loading';
+  aiBody.innerHTML = '<span>랜덤 다음 주제 버튼을 눌러 시작하세요</span>';
+}
+</script>
+</body>
+</html>
